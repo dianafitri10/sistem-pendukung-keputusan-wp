@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daftar | SPK Pembelajaran Online</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="auth-body">
+<main class="auth-shell">
+    <section class="auth-card auth-card-register">
+        <div class="auth-form-panel">
+            <div class="auth-form-box auth-form-box-wide">
+                <div class="auth-logo-head">
+                    <img src="{{ url_for('static', filename='assets/logo_spk.png') }}" alt="Logo SPK">
+                    <div class="auth-logo-text"><p class="auth-logo-title">SPK ONLINE</p><p class="auth-logo-caption">Weighted Product</p></div>
+                </div>
+                <h1 class="auth-heading">Buat Akun</h1>
+                <p class="auth-subtitle">Daftarkan akun untuk mengakses pengolahan data dan laporan.</p>
+                <div class="auth-segment" data-page="register">
+                    <span class="auth-segment-slider"></span>
+                    <a href="{{ url_for('login') }}" class="segment-link" data-target="login">Masuk</a>
+                    <a href="{{ url_for('register') }}" class="segment-link active" data-target="register">Daftar</a>
+                </div>
+                {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="auth-flash-stack">{% for category, message in messages %}<div class="flash flash-{{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}{% endwith %}
+                <form method="post" class="auth-form" novalidate>
+                    <div class="auth-grid-2">
+                        <label class="auth-field"><span>Nama Lengkap</span><input type="text" name="full_name" value="{{ form_data.full_name }}" placeholder="Nama lengkap" required></label>
+                        <label class="auth-field"><span>Email</span><input type="email" name="email" value="{{ form_data.email }}" placeholder="nama@email.com" required></label>
+                    </div>
+                    <label class="auth-field"><span>Nomor WhatsApp</span><input type="tel" name="whatsapp" value="{{ form_data.whatsapp }}" placeholder="08xxxxxxxxxx" inputmode="numeric" required></label>
+                    <div class="auth-grid-2">
+                        <label class="auth-field"><span>Kata Sandi</span><div class="password-wrap"><input id="registerPassword" type="password" name="password" placeholder="Buat kata sandi" minlength="7" required><button type="button" class="password-toggle" data-target="registerPassword">👁</button></div></label>
+                        <label class="auth-field"><span>Konfirmasi Kata Sandi</span><div class="password-wrap"><input id="confirmPassword" type="password" name="confirm_password" placeholder="Ulangi kata sandi" minlength="7" required><button type="button" class="password-toggle" data-target="confirmPassword">👁</button></div><small id="confirmPasswordHint" class="hint-neutral">Konfirmasi harus sama dengan kata sandi.</small></label>
+                    </div>
+                    <div class="password-checklist" data-password-checklist>
+                        <span class="password-check-item" data-check="min_length">Minimal 7 karakter</span>
+                        <span class="password-check-item" data-check="uppercase">Huruf besar</span>
+                        <span class="password-check-item" data-check="lowercase">Huruf kecil</span>
+                        <span class="password-check-item" data-check="digit">Angka</span>
+                        <span class="password-check-item" data-check="symbol">Simbol</span>
+                        <span class="password-check-item" data-check="no_space">Tanpa spasi</span>
+                    </div>
+                    <button type="submit" class="auth-submit">Daftar</button>
+                </form>
+                <p class="auth-switch">Sudah memiliki akun? <a href="{{ url_for('login') }}">Masuk</a></p>
+            </div>
+        </div>
+        <div class="auth-brand-panel">
+            <div class="auth-brand-box"><div class="auth-brand-copy"><h1>SPK PEMBELAJARAN ONLINE</h1><p>Kelola data kuesioner, hitung preferensi, dan unduh laporan secara terstruktur.</p></div><img src="{{ url_for('static', filename='assets/logo_spk_putih.png') }}" alt="Logo SPK Putih"><div class="auth-brand-footer">© 2026 Sistem Pendukung Keputusan</div></div>
+        </div>
+    </section>
+</main>
+<script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+</body>
+</html>

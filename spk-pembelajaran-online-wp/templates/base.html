@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Sistem Pendukung Keputusan Metode Pembelajaran Online menggunakan Weighted Product">
+    <title>{% block title %}SPK Pembelajaran Online{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="app-body">
+    <div class="mobile-nav-header">
+        <div class="mobile-nav-brand">
+            <strong>SPK PEMBELAJARAN ONLINE</strong>
+            <span>Weighted Product</span>
+        </div>
+        <button class="mobile-menu-toggle" type="button" aria-label="Buka menu" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+    </div>
+    <div class="mobile-nav-backdrop"></div>
+
+    <div class="app-layout">
+        <aside class="app-sidebar" aria-label="Navigasi utama">
+            <div class="sidebar-brand">
+                <img class="sidebar-brand-logo" src="{{ url_for('static', filename='assets/logo_spk_putih.png') }}" alt="Logo SPK">
+                <div class="sidebar-brand-text">
+                    <strong>SPK PEMBELAJARAN ONLINE</strong>
+                    <span>Weighted Product</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="#input-data" class="nav-link">Masukkan Data</a>
+                {% if result %}
+                <a href="#dashboard" class="nav-link">Beranda</a>
+                <a href="#preprocessing-data" class="nav-link">Preprocessing Data</a>
+                <a href="#parameter-utama" class="nav-link">Parameter Utama</a>
+
+                <div class="nav-group" data-nav-group>
+                    <button type="button" class="nav-group-toggle" aria-expanded="true">
+                        <span>Pengolahan Data</span>
+                        <span class="nav-chevron">⌄</span>
+                    </button>
+                    <div class="nav-submenu">
+                        <a href="#data-alternatif" class="nav-link nav-sublink">Data Alternatif</a>
+                        <a href="#data-kriteria" class="nav-link nav-sublink">Data Kriteria</a>
+                        <a href="#bobot-kriteria" class="nav-link nav-sublink">Bobot Kriteria</a>
+                        <a href="#jenis-atribut" class="nav-link nav-sublink">Jenis Atribut</a>
+                        <a href="#matriks-keputusan" class="nav-link nav-sublink">Matriks Keputusan</a>
+                        <a href="#normalisasi-bobot" class="nav-link nav-sublink">Normalisasi Bobot</a>
+                        <a href="#penyesuaian-bobot" class="nav-link nav-sublink">Penyesuaian Bobot</a>
+                        <a href="#vektor-s" class="nav-link nav-sublink">Vektor S</a>
+                        <a href="#vektor-v" class="nav-link nav-sublink">Vektor V</a>
+                        <a href="#pemeringkatan" class="nav-link nav-sublink">Pemeringkatan</a>
+                    </div>
+                </div>
+                <a href="#laporan" class="nav-link">Laporan</a>
+                {% endif %}
+            </nav>
+        </aside>
+
+        <main class="app-main">
+            <header class="app-topbar">
+                <div class="topbar-copy">
+                    <img src="{{ url_for('static', filename='assets/logo_spk.png') }}" alt="Logo SPK Pembelajaran Online">
+                    <span>Sistem Pendukung Keputusan Metode Pembelajaran Online</span>
+                    <span>Menggunakan Metode Weighted Product</span>
+                </div>
+                <div class="topbar-actions">
+                    <div class="welcome-chip">Halo, {{ current_user_name }}</div>
+                    <a href="{{ url_for('logout') }}" class="button-logout">KELUAR</a>
+                </div>
+            </header>
+
+            <div class="app-content">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                    <div class="flash-stack">
+                        {% for category, message in messages %}
+                        <div class="flash flash-{{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                {% endwith %}
+
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const body = document.body;
+        const menuToggle = document.querySelector('.mobile-menu-toggle');
+        const backdrop = document.querySelector('.mobile-nav-backdrop');
+        const sidebar = document.querySelector('.app-sidebar');
+        const navLinks = Array.from(document.querySelectorAll('.sidebar-nav .nav-link'));
+        const group = document.querySelector('[data-nav-group]');
+        const groupToggle = group ? group.querySelector('.nav-group-toggle') : null;
+        const submenuIds = new Set(Array.from(document.querySelectorAll('.nav-sublink')).map(function (link) {
+            return (link.getAttribute('href') || '').replace('#', '');
+        }));
+
+        function setSidebarOpen(open) {
+            body.classList.toggle('sidebar-open', open);
+            if (menuToggle) menuToggle.setAttribute('aria-expanded', String(open));
+        }
+
+        if (menuToggle) menuToggle.addEventListener('click', function () {
+            setSidebarOpen(!body.classList.contains('sidebar-open'));
+        });
+        if (backdrop) backdrop.addEventListener('click', function () { setSidebarOpen(false); });
+
+        if (groupToggle && group) {
+            groupToggle.addEventListener('click', function () {
+                const collapsed = group.classList.toggle('collapsed');
+                groupToggle.setAttribute('aria-expanded', String(!collapsed));
+            });
+        }
+
+        const sectionMap = navLinks.map(function (link) {
+            const href = link.getAttribute('href');
+            const section = href && href.startsWith('#') ? document.querySelector(href) : null;
+            return section ? {link: link, section: section, id: href.slice(1)} : null;
+        }).filter(Boolean);
+
+        function setActiveLink(targetId) {
+            navLinks.forEach(function (link) { link.classList.remove('active'); });
+            const active = document.querySelector('.sidebar-nav .nav-link[href="#' + targetId + '"]');
+            if (active) active.classList.add('active');
+            if (group && submenuIds.has(targetId)) {
+                group.classList.remove('collapsed');
+                if (groupToggle) groupToggle.setAttribute('aria-expanded', 'true');
+            }
+        }
+
+        navLinks.forEach(function (link) {
+            link.addEventListener('click', function () {
+                const href = link.getAttribute('href');
+                if (href && href.startsWith('#')) setActiveLink(href.slice(1));
+                if (window.innerWidth <= 768) setSidebarOpen(false);
+            });
+        });
+
+        function updateActiveOnScroll() {
+            let currentId = sectionMap.length ? sectionMap[0].id : '';
+            const scrollPoint = window.scrollY + 170;
+            sectionMap.forEach(function (item) {
+                if (scrollPoint >= item.section.offsetTop) currentId = item.id;
+            });
+            if (currentId) setActiveLink(currentId);
+        }
+
+        window.addEventListener('scroll', updateActiveOnScroll, {passive: true});
+        window.addEventListener('resize', function () {
+            if (window.innerWidth > 768) setSidebarOpen(false);
+        });
+        updateActiveOnScroll();
+    });
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,291 @@
+{% extends "base.html" %}
+{% block title %}SPK Pembelajaran Online | Weighted Product{% endblock %}
+
+{% block content %}
+<section id="input-data" class="content-section panel">
+    <div class="panel-head">
+        <div>
+            <span class="section-label">Sumber Data Penelitian</span>
+            <h2>Masukkan Data</h2>
+            <p>Ambil data kuesioner dari Google Sheets atau unggah file CSV, XLSX, dan XLS.</p>
+        </div>
+        {% if result %}<span class="source-name">{{ result.source_name }}</span>{% endif %}
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="upload-form" id="weightedProductForm">
+        <div class="source-tabs" role="radiogroup" aria-label="Pilih sumber data">
+            <label class="source-option">
+                <input type="radio" name="source_type" value="google_sheet" {% if form_state.source_type != 'upload' %}checked{% endif %}>
+                <span><strong>Google Sheets</strong><small>Sumber data utama dari respons Google Forms.</small></span>
+            </label>
+            <label class="source-option">
+                <input type="radio" name="source_type" value="upload" {% if form_state.source_type == 'upload' %}checked{% endif %}>
+                <span><strong>Unggah File</strong><small>Alternatif berupa CSV, XLSX, atau XLS.</small></span>
+            </label>
+        </div>
+
+        <div class="source-panel" data-source-panel="google_sheet">
+            <div class="grid-2">
+                <label class="field field-wide">
+                    <span class="field-label">URL Google Sheets</span>
+                    <input type="url" name="google_sheet_url" value="{{ form_state.google_sheet_url }}" placeholder="https://docs.google.com/spreadsheets/d/.../edit#gid=0">
+                    <small>Spreadsheet harus dapat diakses oleh siapa pun yang memiliki tautan.</small>
+                </label>
+                <label class="field">
+                    <span class="field-label">Nama Sheet, Opsional</span>
+                    <input type="text" name="sheet_name" value="{{ form_state.sheet_name }}" placeholder="Form Responses 1">
+                    <small>Digunakan apabila GID tidak diisi.</small>
+                </label>
+                <label class="field">
+                    <span class="field-label">GID Sheet, Opsional</span>
+                    <input type="text" name="sheet_gid" value="{{ form_state.sheet_gid }}" placeholder="0" inputmode="numeric">
+                    <small>Nilai gid dapat dilihat pada bagian akhir URL Google Sheets.</small>
+                </label>
+            </div>
+        </div>
+
+        <div class="source-panel" data-source-panel="upload">
+            <label class="field">
+                <span class="field-label">File Data Kuesioner</span>
+                <input type="file" name="data_file" accept=".csv,.xlsx,.xls">
+                <small>Maksimal 16 MB. Sistem membaca 25 alternatif dari A1 (Zoom) sampai A25 (Skype), masing-masing dengan C1 sampai C5.</small>
+            </label>
+        </div>
+
+        <div class="weight-form-block">
+            <div class="panel-head small-head">
+                <div>
+                    <span class="section-label">Bobot Awal</span>
+                    <h3>Masukkan Bobot Kriteria</h3>
+                    <p>Gunakan bobot hasil instrumen penelitian atau penilaian ahli. Sistem tidak membuat bobot secara otomatis.</p>
+                </div>
+            </div>
+            <div class="weight-input-grid">
+                {% for criterion in criteria %}
+                <label class="field weight-field">
+                    <span class="field-label">{{ criterion.code }} - {{ criterion.name }}</span>
+                    <input type="number" name="weight_{{ criterion.code }}" value="{{ form_state.weights.get(criterion.code, '') }}" min="0.0000001" step="any" placeholder="Bobot {{ criterion.code }}" required>
+                    <small>{{ criterion.attribute|title }}</small>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="action-row">
+            <button type="submit" class="button-primary">Proses Weighted Product</button>
+        </div>
+    </form>
+</section>
+
+{% if result %}
+<section id="dashboard" class="content-section panel">
+    <div class="panel-head">
+        <div><span class="section-label">Beranda</span><h2>Ringkasan Hasil Keputusan</h2><p>Ringkasan data, alternatif terbaik, dan visualisasi hasil perhitungan.</p></div>
+    </div>
+    <div class="metric-grid metric-grid-seven">
+        <article class="metric-card primary"><span class="metric-label">Metode Pembelajaran Terbaik</span><strong class="metric-value">{{ result.analysis.best_alternative_name }}</strong><p class="metric-footnote">{{ result.analysis.best_alternative_code }} memperoleh preferensi tertinggi.</p></article>
+        <article class="metric-card"><span class="metric-label">Nilai Preferensi Tertinggi</span><strong class="metric-value">{{ result.analysis.best_v_value|idnum10 }}</strong><p class="metric-footnote">Nilai vektor V peringkat pertama.</p></article>
+        <article class="metric-card"><span class="metric-label">Responden Valid</span><strong class="metric-value">{{ result.analysis.valid_rows|idnum }}</strong><p class="metric-footnote">Data yang masuk ke matriks keputusan.</p></article>
+        <article class="metric-card"><span class="metric-label">Alternatif</span><strong class="metric-value">{{ result.analysis.alternative_count }}</strong><p class="metric-footnote">Metode pembelajaran yang dibandingkan.</p></article>
+        <article class="metric-card"><span class="metric-label">Kriteria</span><strong class="metric-value">{{ result.analysis.criterion_count }}</strong><p class="metric-footnote">Aspek penilaian Weighted Product.</p></article>
+        <article class="metric-card"><span class="metric-label">Atribut Benefit</span><strong class="metric-value">{{ result.analysis.benefit_count }}</strong><p class="metric-footnote">Bobot berpangkat positif.</p></article>
+        <article class="metric-card"><span class="metric-label">Atribut Cost</span><strong class="metric-value">{{ result.analysis.cost_count }}</strong><p class="metric-footnote">Bobot berpangkat negatif.</p></article>
+    </div>
+    <div class="dashboard-chart-grid">
+        <article class="panel chart-panel inner-panel"><div class="panel-head"><div><span class="section-label">Grafik 1</span><h3>Perbandingan Nilai Rata-Rata Alternatif</h3><p>Grafik memuat 25 alternatif. Arahkan kursor ke garis untuk melihat nama dan nilainya.</p></div></div><div class="chart-canvas-wrap chart-canvas-wrap-large"><canvas id="matrixChart"></canvas></div></article>
+        <article class="panel chart-panel inner-panel"><div class="panel-head"><div><span class="section-label">Grafik 2</span><h3>Nilai Preferensi dan Pemeringkatan</h3><p>Nilai V diurutkan dari alternatif terbaik hingga terendah.</p></div></div><div class="chart-canvas-wrap chart-canvas-wrap-large"><canvas id="rankingChart"></canvas></div></article>
+    </div>
+</section>
+
+<section id="preprocessing-data" class="content-section panel">
+    <div class="panel-head"><div><span class="section-label">Preprocessing Data</span><h2>Data Cleaning dan Data Transformation</h2><p>Data diperiksa, dipetakan, dikonversi ke skala numerik, dan disaring sebelum membentuk matriks keputusan.</p></div></div>
+    <div class="summary-grid compact">
+        <div class="summary-item"><span>Jumlah Baris Awal</span><strong>{{ result.cleaning_summary.initial_rows }}</strong></div>
+        <div class="summary-item"><span>Baris Kosong</span><strong>{{ result.cleaning_summary.empty_rows }}</strong></div>
+        <div class="summary-item"><span>Baris Duplikat</span><strong>{{ result.cleaning_summary.duplicate_rows }}</strong></div>
+        <div class="summary-item"><span>Nilai Hilang</span><strong>{{ result.cleaning_summary.missing_value_rows }}</strong></div>
+        <div class="summary-item"><span>Nilai Tidak Valid</span><strong>{{ result.cleaning_summary.invalid_value_rows }}</strong></div>
+        <div class="summary-item"><span>Responden Valid</span><strong>{{ result.cleaning_summary.valid_rows }}</strong></div>
+        <div class="summary-item"><span>Responden Dihapus</span><strong>{{ result.cleaning_summary.removed_rows }}</strong></div>
+        <div class="summary-item"><span>Persentase Data Valid</span><strong>{{ result.cleaning_summary.valid_percentage|idnum4 }}%</strong></div>
+        <div class="summary-item"><span>Kolom Awal</span><strong>{{ result.cleaning_summary.initial_columns }}</strong></div>
+        <div class="summary-item"><span>Kolom Penilaian</span><strong>{{ result.cleaning_summary.assessment_columns }}</strong></div>
+        <div class="summary-item"><span>Baris Akhir</span><strong>{{ result.cleaning_summary.final_rows }}</strong></div>
+        <div class="summary-item"><span>Waktu Pemrosesan</span><strong>{{ result.cleaning_summary.processing_seconds|idnum4 }} detik</strong></div>
+    </div>
+
+    {% if result.analysis.unknown_columns %}
+    <div class="formula-box warning-box"><strong>Kolom identitas atau kolom yang tidak dipetakan:</strong> {{ result.analysis.unknown_columns|join(', ') }}</div>
+    {% endif %}
+
+    <details class="data-details"><summary>Data Mentah</summary>
+        <div class="table-wrap large-table-wrap"><table class="data-table"><thead><tr>{% for header in result.raw_records[0].keys() %}<th>{{ header }}</th>{% endfor %}</tr></thead><tbody>{% for row in result.raw_records %}<tr>{% for header in result.raw_records[0].keys() %}<td>{{ row.get(header, '-') }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+    </details>
+    <details class="data-details"><summary>Data Setelah Transformasi Likert</summary>
+        <div class="table-wrap large-table-wrap"><table class="data-table"><thead><tr>{% for header in result.transformed_records[0].keys() %}<th>{{ header }}</th>{% endfor %}</tr></thead><tbody>{% for row in result.transformed_records %}<tr>{% for header in result.transformed_records[0].keys() %}<td>{{ row.get(header, '-') }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+    </details>
+    <details class="data-details" open><summary>Data Bersih</summary>
+        <div class="table-wrap large-table-wrap"><table class="data-table"><thead><tr>{% for header in result.clean_records[0].keys() %}<th>{{ header }}</th>{% endfor %}</tr></thead><tbody>{% for row in result.clean_records %}<tr>{% for header in result.clean_records[0].keys() %}<td>{{ row.get(header, '-') }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+    </details>
+</section>
+
+<section id="parameter-utama" class="content-section panel">
+    <div class="panel-head"><div><span class="section-label">Parameter Utama</span><h2>Parameter dan Validasi Proses</h2><p>Parameter utama memastikan semua tahap Weighted Product menghasilkan nilai yang konsisten.</p></div></div>
+    <div class="summary-grid compact">
+        <div class="summary-item"><span>Data Awal</span><strong>{{ result.analysis.initial_rows }}</strong></div>
+        <div class="summary-item"><span>Responden Valid</span><strong>{{ result.analysis.valid_rows }}</strong></div>
+        <div class="summary-item"><span>Alternatif</span><strong>{{ result.analysis.alternative_count }}</strong></div>
+        <div class="summary-item"><span>Kriteria</span><strong>{{ result.analysis.criterion_count }}</strong></div>
+        <div class="summary-item"><span>Benefit</span><strong>{{ result.analysis.benefit_count }}</strong></div>
+        <div class="summary-item"><span>Cost</span><strong>{{ result.analysis.cost_count }}</strong></div>
+        <div class="summary-item"><span>Total Bobot Awal</span><strong>{{ result.analysis.total_initial_weight|idnum6 }}</strong></div>
+        <div class="summary-item"><span>Total Bobot Normalisasi</span><strong>{{ result.analysis.total_normalized_weight|idnum10 }}</strong></div>
+        <div class="summary-item"><span>Alternatif Terbaik</span><strong>{{ result.analysis.best_alternative_code }}</strong></div>
+        <div class="summary-item"><span>Nilai V Tertinggi</span><strong>{{ result.analysis.best_v_value|idnum10 }}</strong></div>
+        <div class="summary-item"><span>Sumber Data</span><strong class="small-value">{{ result.source_name }}</strong></div>
+        <div class="summary-item"><span>Waktu Proses</span><strong>{{ result.analysis.processing_seconds|idnum4 }} detik</strong></div>
+    </div>
+    <div class="validation-grid">
+        <div class="validation-item {{ 'valid' if result.analysis.validations.weight_valid else 'invalid' }}"><span>Validasi Bobot</span><strong>{{ 'Valid' if result.analysis.validations.weight_valid else 'Tidak Valid' }}</strong></div>
+        <div class="validation-item {{ 'valid' if result.analysis.validations.v_valid else 'invalid' }}"><span>Validasi Nilai V</span><strong>{{ 'Valid' if result.analysis.validations.v_valid else 'Tidak Valid' }}</strong></div>
+        <div class="validation-item {{ 'valid' if result.analysis.validations.matrix_valid else 'invalid' }}"><span>Validasi Matriks</span><strong>{{ 'Valid' if result.analysis.validations.matrix_valid else 'Tidak Valid' }}</strong></div>
+        <div class="validation-item {{ 'valid' if result.analysis.validations.process_valid else 'invalid' }}"><span>Status Proses Weighted Product</span><strong>{{ 'Berhasil' if result.analysis.validations.process_valid else 'Gagal' }}</strong></div>
+    </div>
+</section>
+
+<section id="data-alternatif" class="content-section panel">
+    <div class="panel-head"><div><span class="section-label">Tahap A</span><h2>Menentukan Data Alternatif</h2><p>Alternatif adalah metode pembelajaran online yang dibandingkan oleh sistem.</p></div></div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>No.</th><th>Kode Alternatif</th><th>Nama Alternatif</th></tr></thead><tbody>{% for item in result.alternatives %}<tr><td>{{ loop.index }}</td><td>{{ item.code }}</td><td>{{ item.name }}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+
+<section id="data-kriteria" class="content-section panel">
+    <div class="panel-head"><div><span class="section-label">Tahap B</span><h2>Menentukan Data Kriteria</h2><p>Kriteria menjadi dasar penilaian setiap alternatif.</p></div></div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Kode</th><th>Nama Kriteria</th></tr></thead><tbody>{% for item in result.criteria %}<tr><td>{{ item.code }}</td><td>{{ item.name }}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+
+<section id="bobot-kriteria" class="content-section panel">
+    <div class="panel-head"><div><span class="section-label">Tahap C</span><h2>Menentukan Bobot Kriteria</h2><p>Bobot awal menunjukkan tingkat kepentingan masing-masing kriteria.</p></div></div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Kode</th><th>Nama Kriteria</th><th>Bobot Awal</th></tr></thead><tbody>{% for item in result.weight_records %}<tr><td>{{ item.criterion_code }}</td><td>{{ item.criterion_name }}</td><td>{{ item.initial_weight|idnum6 }}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+
+<section id="jenis-atribut" class="content-section panel">
+    <div class="panel-head"><div><span class="section-label">Tahap D</span><h2>Menentukan Jenis Atribut</h2><p>Benefit memakai pangkat positif. Cost memakai pangkat negatif.</p></div></div>
+    <div class="formula-box"><strong>Ketentuan:</strong> w<sub>j</sub> bernilai positif untuk benefit dan negatif untuk cost.</div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Kode</th><th>Nama Kriteria</th><th>Jenis Atribut</th><th>Alasan</th></tr></thead><tbody>{% for item in result.adjusted_weight_records %}<tr><td>{{ item.criterion_code }}</td><td>{{ item.criterion_name }}</td><td><span class="attribute-badge {{ item.attribute|lower }}">{{ item.attribute }}</span></td><td class="wrap-cell">{{ item.reason }}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+
+<section id="matriks-keputusan" class="content-section panel">
+    <div class="panel-head"><div><span class="section-label">Tahap E</span><h2>Pembentukan Matriks Keputusan</h2><p>Nilai x<sub>ij</sub> diperoleh dari rata-rata penilaian responden valid untuk setiap pasangan alternatif dan kriteria.</p></div></div>
+    <div class="formula-box"><strong>Rumus:</strong> x<sub>ij</sub> = Σ nilai responden pada A<sub>i</sub>, C<sub>j</sub> / jumlah responden valid.</div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Kode</th><th>Nama Alternatif</th>{% for criterion in result.criteria %}<th>{{ criterion.code }}<br><small>{{ criterion.name }}</small></th>{% endfor %}</tr></thead><tbody>{% for row in result.decision_matrix_records %}<tr><td>{{ row.alternative_code }}</td><td>{{ row.alternative_name }}</td>{% for criterion in result.criteria %}<td>{{ row.get(criterion.code)|idnum4 }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+</section>
+
+<section id="normalisasi-bobot" class="content-section panel">
+    <div class="panel-head"><div><span class="section-label">Tahap F</span><h2>Normalisasi Bobot Kriteria</h2><p>Normalisasi membuat total bobot menjadi satu.</p></div></div>
+    <div class="formula-box"><strong>Rumus:</strong> W<sub>j</sub> = w<sub>j</sub> / Σw<sub>j</sub></div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Kode</th><th>Bobot Awal</th><th>Perhitungan</th><th>Bobot Normalisasi</th></tr></thead><tbody>{% for item in result.normalized_weight_records %}<tr><td>{{ item.criterion_code }}</td><td>{{ item.initial_weight|idnum6 }}</td><td class="wrap-cell calculation-cell">{{ item.calculation }}</td><td>{{ item.normalized_weight|idnum10 }}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+
+<section id="penyesuaian-bobot" class="content-section panel">
+    <div class="panel-head"><div><span class="section-label">Tahap G</span><h2>Penyesuaian Bobot Berdasarkan Benefit dan Cost</h2><p>Kriteria cost diberi tanda negatif agar nilai yang lebih kecil menjadi lebih menguntungkan.</p></div></div>
+    <div class="formula-box"><strong>Ketentuan:</strong> W′<sub>j</sub> = W<sub>j</sub> untuk benefit, dan W′<sub>j</sub> = -W<sub>j</sub> untuk cost.</div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Kode</th><th>Jenis Atribut</th><th>Bobot Normalisasi</th><th>Bobot Disesuaikan</th></tr></thead><tbody>{% for item in result.adjusted_weight_records %}<tr><td>{{ item.criterion_code }}</td><td>{{ item.attribute }}</td><td>{{ item.normalized_weight|idnum10 }}</td><td>{{ item.adjusted_weight|idnum10 }}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+
+<section id="vektor-s" class="content-section panel">
+    <div class="panel-head"><div><span class="section-label">Tahap H</span><h2>Perhitungan Vektor S</h2><p>Nilai setiap kriteria dipangkatkan dengan bobot yang telah disesuaikan, kemudian seluruhnya dikalikan.</p></div></div>
+    <div class="formula-box"><strong>Rumus:</strong> S<sub>i</sub> = ∏<sub>j=1</sub><sup>n</sup> (x<sub>ij</sub><sup>w<sub>j</sub></sup>)</div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Kode</th><th>Nama Alternatif</th><th>Perhitungan Vektor S</th><th>Nilai S</th></tr></thead><tbody>{% for item in result.s_records %}<tr><td>{{ item.alternative_code }}</td><td>{{ item.alternative_name }}</td><td class="wrap-cell calculation-cell">{{ item.calculation }}</td><td>{{ item.s_value|idnum10 }}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+
+<section id="vektor-v" class="content-section panel">
+    <div class="panel-head"><div><span class="section-label">Tahap I</span><h2>Perhitungan Vektor V</h2><p>Vektor V menunjukkan preferensi relatif setiap alternatif terhadap total vektor S.</p></div></div>
+    <div class="formula-box"><strong>Rumus:</strong> V<sub>i</sub> = S<sub>i</sub> / ΣS<sub>i</sub></div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Kode</th><th>Nama Alternatif</th><th>Nilai S</th><th>Total S</th><th>Perhitungan V</th><th>Nilai V</th></tr></thead><tbody>{% for item in result.v_records %}<tr><td>{{ item.alternative_code }}</td><td>{{ item.alternative_name }}</td><td>{{ item.s_value|idnum10 }}</td><td>{{ item.total_s|idnum10 }}</td><td class="wrap-cell calculation-cell">{{ item.calculation }}</td><td>{{ item.v_value|idnum10 }}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+
+<section id="pemeringkatan" class="content-section panel">
+    <div class="panel-head"><div><span class="section-label">Tahap J</span><h2>Tahap Pemeringkatan Alternatif</h2><p>Alternatif diurutkan dari nilai V terbesar ke nilai V terkecil.</p></div></div>
+    <article class="recommendation-card"><span class="recommendation-label">Metode Pembelajaran Online Terbaik</span><h3>{{ result.analysis.best_alternative_name }}</h3><div class="recommendation-stats"><span>Kode <strong>{{ result.analysis.best_alternative_code }}</strong></span><span>Nilai S <strong>{{ result.analysis.best_s_value|idnum10 }}</strong></span><span>Nilai V <strong>{{ result.analysis.best_v_value|idnum10 }}</strong></span><span>Peringkat <strong>1</strong></span></div><p>Alternatif ini memperoleh nilai preferensi tertinggi berdasarkan seluruh kriteria, bobot, dan jenis atribut yang digunakan.</p></article>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Peringkat</th><th>Kode</th><th>Nama Alternatif</th><th>Nilai S</th><th>Nilai V</th><th>Rekomendasi</th></tr></thead><tbody>{% for item in result.ranking_records %}<tr class="{{ 'best-row' if item.rank == 1 else '' }}"><td>{{ item.rank }}</td><td>{{ item.alternative_code }}</td><td>{{ item.alternative_name }}</td><td>{{ item.s_value|idnum10 }}</td><td>{{ item.v_value|idnum10 }}</td><td>{{ item.recommendation }}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+
+<section id="laporan" class="content-section panel">
+    <div class="panel-head"><div><span class="section-label">Dokumen Hasil</span><h2>Laporan</h2><p>Setiap laporan PDF dilengkapi kop resmi, hari dan tanggal berbahasa Indonesia, serta blok tanda tangan penanggung jawab.</p></div></div>
+    <div class="report-grid">
+        <article class="report-card"><span class="report-number">01</span><h3>Laporan Ringkasan Hasil Keputusan</h3><p>Ringkasan sumber data, parameter, bobot, atribut, dan alternatif terbaik dalam format laporan resmi.</p><div class="report-actions"><a class="button-primary report-button" href="{{ url_for('download_report', report_type='ringkasan', file_type='pdf') }}">Unduh PDF</a></div></article>
+        <article class="report-card"><span class="report-number">02</span><h3>Laporan Preprocessing Data</h3><p>Ringkasan pembersihan data dan data responden valid. PDF menggunakan kop dan tanda tangan resmi.</p><div class="report-actions"><a class="button-primary report-button" href="{{ url_for('download_report', report_type='preprocessing', file_type='pdf') }}">PDF</a><a class="button-secondary report-button" href="{{ url_for('download_report', report_type='preprocessing', file_type='csv') }}">CSV</a><a class="button-secondary report-button" href="{{ url_for('download_report', report_type='preprocessing', file_type='xlsx') }}">XLSX</a></div></article>
+        <article class="report-card"><span class="report-number">03</span><h3>Laporan Perhitungan Weighted Product</h3><p>Seluruh tahapan dari alternatif hingga pemeringkatan dalam format laporan resmi.</p><div class="report-actions"><a class="button-primary report-button" href="{{ url_for('download_report', report_type='perhitungan', file_type='pdf') }}">PDF</a><a class="button-secondary report-button" href="{{ url_for('download_report', report_type='perhitungan', file_type='csv') }}">CSV</a><a class="button-secondary report-button" href="{{ url_for('download_report', report_type='perhitungan', file_type='xlsx') }}">XLSX</a></div></article>
+        <article class="report-card"><span class="report-number">04</span><h3>Laporan Visualisasi dan Pemeringkatan</h3><p>Grafik matriks keputusan, nilai V, pemeringkatan, serta pengesahan penanggung jawab.</p><div class="report-actions"><a class="button-primary report-button" href="{{ url_for('download_report', report_type='visualisasi', file_type='pdf') }}">Unduh PDF</a></div></article>
+    </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const sourceRadios = document.querySelectorAll('input[name="source_type"]');
+    const panels = document.querySelectorAll('[data-source-panel]');
+    function updateSourcePanels() {
+        const selected = document.querySelector('input[name="source_type"]:checked');
+        panels.forEach(function (panel) {
+            panel.hidden = !selected || panel.dataset.sourcePanel !== selected.value;
+        });
+    }
+    sourceRadios.forEach(function (radio) { radio.addEventListener('change', updateSourcePanels); });
+    updateSourcePanels();
+
+    {% if result %}
+    const matrixCanvas = document.getElementById('matrixChart');
+    const rankingCanvas = document.getElementById('rankingChart');
+    const matrixDatasets = {{ result.analysis.matrix_chart_datasets|tojson }};
+    function alternativeColor(index) {
+        const hue = 198 + ((index * 17) % 55);
+        const lightness = 34 + ((index % 4) * 9);
+        return 'hsl(' + hue + ', 78%, ' + lightness + '%)';
+    }
+    if (matrixCanvas && window.Chart) {
+        new Chart(matrixCanvas, {
+            type: 'line',
+            data: {
+                labels: {{ result.analysis.criterion_codes|tojson }},
+                datasets: matrixDatasets.map(function (dataset, index) {
+                    const color = alternativeColor(index);
+                    return {label: dataset.code + ' - ' + dataset.label, data: dataset.data, borderColor: color, backgroundColor: color, tension: 0.22, pointRadius: 3, pointHoverRadius: 6, borderWidth: 1.8, fill: false};
+                })
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {mode: 'nearest', axis: 'xy', intersect: false},
+                scales: {y: {beginAtZero: true, suggestedMax: 5, max: 5}},
+                plugins: {
+                    legend: {display: false},
+                    tooltip: {callbacks: {
+                        title: function (items) { const code = items[0].label; const labels = {{ result.analysis.criterion_labels|tojson }}; const idx = {{ result.analysis.criterion_codes|tojson }}.indexOf(code); return labels[idx] || code; },
+                        label: function (context) { return context.dataset.label + ': ' + Number(context.parsed.y).toFixed(4); }
+                    }}
+                }
+            }
+        });
+    }
+    if (rankingCanvas && window.Chart) {
+        new Chart(rankingCanvas, {
+            type: 'bar',
+            data: {labels: {{ result.analysis.ranking_chart_labels|tojson }}, datasets: [{label: 'Nilai V', data: {{ result.analysis.ranking_chart_values|tojson }}, backgroundColor: '#0066AE', borderRadius: 7}]},
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {ticks: {autoSkip: false, minRotation: 55, maxRotation: 70, font: {size: 10}}},
+                    y: {beginAtZero: true}
+                },
+                plugins: {legend: {display: false}, tooltip: {callbacks: {label: function (context) { return 'Nilai V: ' + Number(context.parsed.y).toFixed(6); }}}}
+            }
+        });
+    }
+    {% endif %}
+});
+</script>
+{% endblock %}
